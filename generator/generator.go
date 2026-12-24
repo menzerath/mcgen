@@ -8,6 +8,9 @@ import (
 	"image/color"
 	"image/png"
 	"log/slog"
+	"maps"
+	"slices"
+	"strings"
 	"sync"
 
 	"github.com/fogleman/gg"
@@ -79,6 +82,15 @@ func New() (*Generator, error) {
 	slog.Debug("loaded font")
 
 	return generator, nil
+}
+
+// IconNames returns the names of all available icons in alphabetical order.
+func (generator *Generator) IconNames() []string {
+	names := make([]string, 0, len(generator.Icons))
+	for _, file := range slices.Sorted(maps.Keys(generator.Icons)) {
+		names = append(names, strings.TrimSuffix(file, ".png"))
+	}
+	return names
 }
 
 // Generate generates an achievement image with the icon named by background and the given text.

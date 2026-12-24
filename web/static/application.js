@@ -1,7 +1,8 @@
 // define all elements
 const title = document.querySelector('input[name="title"]');
 const text = document.querySelector('input[name="text"]');
-const background = document.querySelector('select[name="background"]');
+const picker = document.getElementById('picker');
+const icons = document.getElementById('icons');
 const achievement = document.getElementById('achievement');
 
 const download = document.getElementById('download');
@@ -13,7 +14,39 @@ const boxBB = document.getElementById('out-bb');
 // handle input change by updating the image
 title.oninput = updateImageAfterTimeout;
 text.oninput = updateImageAfterTimeout;
-background.onchange = updateImage;
+icons.onchange = () => {
+    updateImage();
+    showSelectedIcon();
+};
+
+// close the picker after a mouse or touch choice, but not while arrow keys move through the icons
+icons.onclick = function (event) {
+    if (event.target.type === 'radio' && event.detail > 0) {
+        closePicker();
+    }
+};
+picker.onkeydown = function (event) {
+    if (picker.open && (event.key === 'Escape' || (event.key === 'Enter' && event.target.type === 'radio'))) {
+        event.preventDefault();
+        closePicker();
+    }
+};
+
+// also close it when clicking or tabbing somewhere else
+document.addEventListener('click', event => {
+    if (!picker.contains(event.target)) {
+        picker.open = false;
+    }
+});
+picker.addEventListener('focusout', event => {
+    if (event.relatedTarget && !picker.contains(event.relatedTarget)) {
+        picker.open = false;
+    }
+});
+
+// the icon shown in the initial preview
+let background = 'crafting_table';
+loadIcons();
 
 // automatically select input field content on click
 title.onclick = title.select;
@@ -30,6 +63,61 @@ boxBB.onclick = function () {
     copyURL(boxBB);
 }
 
+// fill the picker with one radio button per icon the backend knows
+async function loadIcons() {
+    try {
+        const response = await fetch('api/v1/icons');
+        if (!response.ok) {
+            throw new Error(response.statusText);
+        }
+        const list = await response.json();
+        for (const { name, image: source } of list) {
+            const label = document.createElement('label');
+            label.title = displayName(name);
+
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'background';
+            radio.value = name;
+            radio.checked = name === background;
+
+            const image = document.createElement('img');
+            image.src = source;
+            image.alt = label.title;
+
+            label.append(radio, image);
+            icons.append(label);
+        }
+        showSelectedIcon();
+    } catch (error) {
+        document.getElementById('selected-name').textContent = 'Could not load the icons, please reload the page.';
+    }
+}
+
+// turn a filename like flint_and_steel into "Flint and Steel"
+function displayName(name) {
+    if (name === 'tnt') {
+        return 'TNT';
+    }
+    return name.split('_')
+        .map(word => word === 'and' ? word : word[0].toUpperCase() + word.slice(1))
+        .join(' ');
+}
+
+// show the current choice on the button which opens the picker
+function showSelectedIcon() {
+    const checked = icons.querySelector('input:checked');
+    if (checked) {
+        document.getElementById('selected-icon').src = checked.nextElementSibling.src;
+        document.getElementById('selected-name').textContent = checked.parentElement.title;
+    }
+}
+
+function closePicker() {
+    picker.open = false;
+    picker.querySelector('summary').focus();
+}
+
 // call updateImage after inputs stopped for 300ms
 let inputTimeout = null;
 function updateImageAfterTimeout() {
@@ -39,7 +127,8 @@ function updateImageAfterTimeout() {
 
 // update image and boxes
 function updateImage() {
-    achievement.src = `api/v1/achievement?background=${background.value}&title=${encodeURIComponent(title.value)}&text=${encodeURIComponent(text.value)}`;
+    background = icons.querySelector('input:checked')?.value ?? background;
+    achievement.src = `api/v1/achievement?background=${background}&title=${encodeURIComponent(title.value)}&text=${encodeURIComponent(text.value)}`;
     updateLinks();
 }
 

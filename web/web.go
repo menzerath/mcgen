@@ -3,6 +3,7 @@ package web
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -47,6 +48,9 @@ func (web WebAPI) StartWebAPI() {
 	mux.HandleFunc("GET /a/{background}/{title}/{text}", web.legacyAPIPath)
 	mux.HandleFunc("GET /api/v1/achievement", web.achievementGet)
 	mux.HandleFunc("POST /api/v1/achievement", web.achievementPost)
+
+	// register the icon list used by the UI
+	mux.HandleFunc("GET /api/v1/icons", web.iconList)
 
 	// serve embedded static files for requests that don't match any API route
 	subFS, err := fs.Sub(static, "static")
@@ -123,6 +127,26 @@ func serverHeader(next http.Handler) http.Handler {
 		w.Header().Set("Server", "mcgen")
 		next.ServeHTTP(w, r)
 	})
+}
+
+// iconList returns all icons including their images, so the UI needs only one request for them.
+func (web WebAPI) iconList(w http.ResponseWriter, _ *http.Request) {
+	var icons []Icon
+	for _, name := range web.Generator.IconNames() {
+		content, err := assets.Icons.ReadFile("icons/" + name + ".png")
+		if err != nil {
+			slog.Error("reading icon", "name", name, "error", err)
+			writeJSON(w, http.StatusInternalServerError, ErrorResponse{
+				Error:   err.Error(),
+				Message: "could not list icons",
+			})
+			return
+		}
+		icons = append(icons, Icon{Name: name, Image: "data:image/png;base64," + base64.StdEncoding.EncodeToString(content)})
+	}
+
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	writeJSON(w, http.StatusOK, icons)
 }
 
 // writeJSON writes v as JSON with the given HTTP status code.

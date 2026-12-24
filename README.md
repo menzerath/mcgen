@@ -39,8 +39,8 @@ We also support the legacy api of https://github.com/menzerath/minecraft-achieve
 ```
 
 ### Icons
-Available icons are listed in [this](assets/icons) directory.  
-Use their filename without the `.png` extension as the `background` parameter.
+`GET /api/v1/icons` returns all available icons as `{"name": "...", "image": "data:image/png;base64,..."}`. The names are the filenames in [assets/icons](assets/icons) without the `.png` extension.  
+Use such a name as the `background` parameter.
 
 ### Download
 To download an image, set the `output` parameter to `download`.  

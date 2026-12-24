@@ -28,49 +28,13 @@
                         <input name="text" type="text" tabindex="2" maxlength="25" placeholder="Text goes here" value="Text goes here">
                     </label>
 
-                    <label>3.) Choose an Icon
-                        <select name="background" tabindex="3">
-                            <option value="stone" selected="selected">Stone</option>
-                            <option value="grass">Grass</option>
-                            <option value="planks">Wooden Plank</option>
-                            <option value="crafting_table">Crafting Table</option>
-                            <option value="furnace">Furnace</option>
-                            <option value="chest">Chest</option>
-                            <option value="bed">Bed</option>
-                            <option value="coal">Coal</option>
-                            <option value="iron">Iron</option>
-                            <option value="gold">Gold</option>
-                            <option value="diamond">Diamond</option>
-                            <option value="sign">Sign</option>
-                            <option value="book">Book</option>
-                            <option value="door_wood">Wooden Door</option>
-                            <option value="door_iron">Iron Door</option>
-                            <option value="redstone">Redstone</option>
-                            <option value="rail">Rail</option>
-                            <option value="bow">Bow</option>
-                            <option value="arrow">Arrow</option>
-                            <option value="sword_iron">Iron Sword</option>
-                            <option value="sword_diamond">Diamond Sword</option>
-                            <option value="chestplate_iron">Iron Chestplate</option>
-                            <option value="chestplate_diamond">Diamond Chestplate</option>
-                            <option value="tnt">TNT</option>
-                            <option value="flint_and_steel">Flint And Steel</option>
-                            <option value="fire">Fire</option>
-                            <option value="bucket">Bucket</option>
-                            <option value="bucket_water">Water Bucket</option>
-                            <option value="bucket_lava">Lava Bucket</option>
-                            <option value="cookie">Cookie</option>
-                            <option value="cake">Cake</option>
-                            <option value="bucket_milk">Milk Bucket</option>
-                            <option value="creeper">Creeper</option>
-                            <option value="pig">Pig</option>
-                            <option value="spawn_egg">Spawn Egg</option>
-                            <option value="heart">Heart</option>
-                            <option value="cobweb">Cobweb</option>
-                            <option value="potion">Potion</option>
-                            <option value="splash_potion">Splash Potion</option>
-                        </select>
-                    </label>
+                    <fieldset>
+                        <legend>3.) Choose an Icon</legend>
+                        <details id="picker">
+                            <summary><img id="selected-icon" alt=""><span id="selected-name">Crafting Table</span></summary>
+                            <div id="icons"></div>
+                        </details>
+                    </fieldset>
                 </form>
             </div>
 
