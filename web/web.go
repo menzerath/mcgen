@@ -91,6 +91,12 @@ func (web WebAPI) StartWebAPI() {
 
 		// also limits the URL, which the legacy routes carry the text in
 		MaxHeaderBytes: maxRequestBytes,
+
+		// without these, slow or idle clients keep their connection forever
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       time.Minute,
 	}
 
 	// Ctrl+C sends SIGINT, `docker stop` sends SIGTERM
@@ -102,8 +108,8 @@ func (web WebAPI) StartWebAPI() {
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			slog.Error("web api listening", "error", err)
+			os.Exit(1)
 		}
-		stop()
 	}()
 
 	<-ctx.Done()
