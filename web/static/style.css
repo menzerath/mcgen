@@ -206,21 +206,34 @@ legend {
 }
 
 /* floats above the page, so that opening it does not move anything */
-#icons {
+#panel {
     background: #fff;
     border: 1px solid #999;
     border-radius: 3px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
     box-sizing: border-box;
-    display: grid;
-    gap: 4px;
-    grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
     left: 0;
     padding: 8px;
     position: absolute;
     right: 0;
     top: calc(100% + 4px);
     z-index: 1;
+}
+
+#search {
+    margin-bottom: 8px;
+}
+
+/* about five and a half rows, so it is visible that there is more to scroll */
+#icons {
+    align-content: start;
+    display: grid;
+    gap: 4px;
+    grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+    max-height: 16rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px;
 }
 
 #icons label {
@@ -233,6 +246,10 @@ legend {
     margin: 0;
     place-items: center;
     position: relative;
+}
+
+#icons label[hidden] {
+    display: none;
 }
 
 #icons label:hover {

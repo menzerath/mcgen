@@ -32,7 +32,11 @@
                         <legend>3.) Choose an Icon</legend>
                         <details id="picker">
                             <summary><img id="selected-icon" alt=""><span id="selected-name">Crafting Table</span></summary>
-                            <div id="icons"></div>
+                            <div id="panel">
+                                <input id="search" type="search" placeholder="Search icons" aria-label="Search icons" autocomplete="off">
+                                <div id="icons"></div>
+                                <p id="no-icons" class="hint" role="status" hidden>No icons found.</p>
+                            </div>
                         </details>
                     </fieldset>
                 </form>

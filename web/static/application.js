@@ -3,6 +3,7 @@ const title = document.querySelector('input[name="title"]');
 const text = document.querySelector('input[name="text"]');
 const picker = document.getElementById('picker');
 const icons = document.getElementById('icons');
+const search = document.getElementById('search');
 const achievement = document.getElementById('achievement');
 
 const download = document.getElementById('download');
@@ -29,6 +30,43 @@ picker.onkeydown = function (event) {
     if (picker.open && (event.key === 'Escape' || (event.key === 'Enter' && event.target.type === 'radio'))) {
         event.preventDefault();
         closePicker();
+    }
+};
+
+// narrow down the icons while typing, Enter picks the first match
+search.oninput = filterIcons;
+search.onkeydown = function (event) {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        const first = icons.querySelector('label:not([hidden]) input');
+        if (first) {
+            first.click();
+            closePicker();
+        }
+    }
+};
+
+function filterIcons() {
+    const query = search.value.trim().toLowerCase().replaceAll('_', ' ');
+    let matches = 0;
+    for (const label of icons.children) {
+        label.hidden = !label.title.toLowerCase().includes(query);
+        matches += !label.hidden;
+    }
+    document.getElementById('no-icons').hidden = matches > 0;
+}
+
+// start every visit with the full list, scrolled to the current choice
+picker.ontoggle = () => {
+    if (!picker.open) {
+        return;
+    }
+    search.value = '';
+    filterIcons();
+    icons.querySelector('input:checked')?.parentElement.scrollIntoView({ block: 'nearest' });
+    // not on touch devices, where the keyboard would cover the icons
+    if (matchMedia('(pointer: fine)').matches) {
+        search.focus({ preventScroll: true });
     }
 };
 
