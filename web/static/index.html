@@ -5,7 +5,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <title>Minecraft Achievement Generator</title>
     <link rel="stylesheet" type="text/css" href="style.css" media="all">
-    <meta name="viewport" content="width=device-width">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="shortcut icon" sizes="196x196" href="images/favicon.png">
     <meta name="description" content="Minecraft Achievement Generator for your website, forum, YouTube channel and more.">
@@ -77,20 +77,23 @@
             <div id="result">
                 <h2>... and download it!</h2>
                 <div id="image">
-                    <img id="achievement" src="api/v1/achievement?background=crafting_table&title=Change%20text%20or%20icon&text=to%20get%20started!" alt="Your Achievement">
+                    <a id="download" href="api/v1/achievement?background=crafting_table&title=Change%20text%20or%20icon&text=to%20get%20started!&output=download">
+                        <img id="achievement" src="api/v1/achievement?background=crafting_table&title=Change%20text%20or%20icon&text=to%20get%20started!" alt="Your Achievement">
+                    </a>
                 </div>
+                <p class="hint">Click the image to download it, or a box below to copy.</p>
                 <div id="links">
                     <div class="link">
                         <span>URL:</span>
-                        <input type="text" id="out-url">
+                        <input type="text" id="out-url" aria-label="URL" readonly>
                     </div>
                     <div class="link">
                         <span>HTML:</span>
-                        <input type="text" id="out-html">
+                        <input type="text" id="out-html" aria-label="HTML" readonly>
                     </div>
                     <div class="link">
                         <span>BBCode:</span>
-                        <input type="text" id="out-bb">
+                        <input type="text" id="out-bb" aria-label="BBCode" readonly>
                     </div>
                 </div>
             </div>

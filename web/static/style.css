@@ -17,6 +17,8 @@
 body {
     background: url(images/background.png) repeat;
     font-family: 'Lato', sans-serif;
+    margin: 0;
+    padding: 0 .75em;
 }
 
 h1 {
@@ -24,20 +26,24 @@ h1 {
 }
 
 h2 {
+    font-size: 1.35em;
     margin: 0 0 1em 0;
 }
 
 img.logo {
     display: block;
     margin: .8em auto;
+    max-width: 100%;
 }
 
 #container {
     background: #fff;
     border-radius: 3px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
     margin: 0 auto 1em auto;
-    padding: 1em 1.5em;
-    width: 45em;
+    max-width: 48em;
+    padding: 1.5em;
+    box-sizing: border-box;
 }
 
 #generator {
@@ -47,14 +53,15 @@ img.logo {
 
 #form {
     flex: 1;
-    padding-right: 1em;
+    padding-right: 1.5em;
 
     border-right: 1px dotted #ccc;
 }
 
 #result {
     flex: 1;
-    padding-left: 1em;
+    min-width: 0;
+    padding-left: 1.5em;
 }
 
 #image {
@@ -66,7 +73,16 @@ img.logo {
 }
 
 #achievement {
-    cursor: pointer;
+    display: block;
+    image-rendering: pixelated;
+    max-width: 100%;
+}
+
+.hint {
+    color: #767676;
+    font-size: 85%;
+    margin: .75em 0 0 0;
+    text-align: center;
 }
 
 #links {
@@ -74,41 +90,65 @@ img.logo {
 }
 
 .link {
+    align-items: center;
     display: flex;
-    margin-bottom: .2em;
+    margin-bottom: .5em;
 }
 
 .link span {
-    margin-right: .5em;
+    flex: 0 0 4.5em;
+}
+
+.link input {
+    cursor: copy;
+    min-width: 0;
 }
 
 footer {
     clear: both;
-    color: #999999;
-    font-size: 72%;
+    color: #767676;
+    font-size: 75%;
     margin-top: 1.5em;
     text-align: center;
     width: 100%;
 }
 
 footer a {
-    color: #999999;
-    border-bottom: 1px dotted #999999;
+    color: #767676;
+    border-bottom: 1px dotted #767676;
     text-decoration: none;
 }
 
 input, select {
+    background: #fff;
+    border: 1px solid #999;
+    border-radius: 3px;
     box-sizing: border-box;
+    color: #222;
+    font: inherit;
+    font-weight: 400;
+    height: 2.4em;
+    padding: 0 .5em;
     width: 100%;
+}
+
+select {
+    padding-right: 2em;
+    appearance: none;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23222' stroke-width='2'/%3E%3C/svg%3E") no-repeat right .75em center;
+}
+
+label input, label select {
+    display: block;
+    margin-top: .3em;
 }
 
 label {
     color: #222;
     display: block;
     font-weight: 700;
-    margin-bottom: .5em;
+    margin-bottom: 1em;
 }
-
 
 @media only screen and (max-width: 50em) {
     img.logo {
@@ -116,7 +156,8 @@ label {
     }
 
     #container {
-        width: 20em;
+        max-width: 28em;
+        padding: 1.25em;
     }
 
     #generator {

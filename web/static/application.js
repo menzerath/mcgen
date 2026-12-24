@@ -4,6 +4,8 @@ const text = document.querySelector('input[name="text"]');
 const background = document.querySelector('select[name="background"]');
 const achievement = document.getElementById('achievement');
 
+const download = document.getElementById('download');
+
 const boxURL = document.getElementById('out-url');
 const boxHTML = document.getElementById('out-html');
 const boxBB = document.getElementById('out-bb');
@@ -28,11 +30,6 @@ boxBB.onclick = function () {
     copyURL(boxBB);
 }
 
-// download image on click
-achievement.onclick = function () {
-    window.location.href = achievement.src + '&output=download';
-}
-
 // call updateImage after inputs stopped for 300ms
 let inputTimeout = null;
 function updateImageAfterTimeout() {
@@ -43,14 +40,27 @@ function updateImageAfterTimeout() {
 // update image and boxes
 function updateImage() {
     achievement.src = `api/v1/achievement?background=${background.value}&title=${encodeURIComponent(title.value)}&text=${encodeURIComponent(text.value)}`;
+    updateLinks();
+}
+
+// point the download link and the share boxes at the current image
+function updateLinks() {
+    download.href = achievement.src + '&output=download';
 
     boxURL.value = achievement.src;
     boxHTML.value = `<a href="${window.location.href}" target="_blank"><img src="${achievement.src}" alt="Minecraft Achievement" /></a>`;
     boxBB.value = `[url=${window.location.href}][img]${achievement.src}[/img][/url]`;
 }
 
+updateLinks();
+
 // copy input field content to clipboard
 function copyURL(input) {
     input.select();
-    navigator.clipboard.writeText(input.value);
+    const label = input.parentElement.querySelector('span');
+    const name = input.getAttribute('aria-label') + ':';
+    navigator.clipboard.writeText(input.value).then(() => {
+        label.textContent = 'Copied!';
+        setTimeout(() => label.textContent = name, 1500);
+    });
 }
