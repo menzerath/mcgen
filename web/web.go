@@ -221,10 +221,13 @@ func (web WebAPI) generateAndReturnAchievement(w http.ResponseWriter, r *http.Re
 		"runtime", time.Since(timeStart).Seconds(),
 	)
 
+	// the same request always draws the same picture, so let browsers and proxies keep it for a day
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+
 	// return image as download
 	if request.Output == AchievementOutputTypeDownload {
 		w.Header().Set("Content-Description", "File Transfer")
-		w.Header().Set("Content-Type", "application/octet-image")
+		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Content-Disposition", "attachment; filename=achievement.png")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(achievement)
