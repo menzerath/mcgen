@@ -2,6 +2,7 @@
 package metrics
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -44,5 +45,7 @@ var (
 // ExposeMetrics starts a http server to serve prometheus metrics
 func ExposeMetrics() {
 	http.Handle("/metrics", promhttp.Handler())
-	http.ListenAndServe(":9100", nil)
+	if err := http.ListenAndServe(":9100", nil); err != nil {
+		slog.Error("metrics server listening", "error", err)
+	}
 }
