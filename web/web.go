@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -92,25 +93,29 @@ func (web WebAPI) StartWebAPI() {
 		MaxHeaderBytes: maxRequestBytes,
 	}
 
-	// enable a graceful shutdown
-	c := make(chan os.Signal, 1)
-	signal.Notify(c, os.Interrupt)
-	go func() {
-		_ = <-c
-
-		slog.Info("stopping web api")
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-
-		if err := srv.Shutdown(ctx); err != nil {
-			slog.Error("stopping web api failed", "error", err)
-		}
-	}()
+	// Ctrl+C sends SIGINT, `docker stop` sends SIGTERM
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
 	// listen on configured port
 	slog.Info("web api starting", "port", port)
-	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		slog.Error("web api listening", "error", err)
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			slog.Error("web api listening", "error", err)
+		}
+		stop()
+	}()
+
+	<-ctx.Done()
+	stop() // a second signal kills the process right away
+
+	// Shutdown blocks until running requests are done, so it has to run here and not in a goroutine
+	slog.Info("stopping web api")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		slog.Error("stopping web api failed", "error", err)
 	}
 	slog.Warn("web api stopped")
 }
