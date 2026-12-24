@@ -13,11 +13,18 @@ import (
 	"os/signal"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/menzerath/mcgen/assets"
 	"github.com/menzerath/mcgen/generator"
 	"github.com/menzerath/mcgen/metrics"
+)
+
+// limits to keep a single request from blocking the generator or flooding the log
+const (
+	maxRequestBytes = 16 << 10
+	maxTextLength   = 200
 )
 
 // WebAPI provides a web API for the generator.
@@ -80,6 +87,9 @@ func (web WebAPI) StartWebAPI() {
 	srv := &http.Server{
 		Addr:    fmt.Sprintf(":%s", port),
 		Handler: r,
+
+		// also limits the URL, which the legacy routes carry the text in
+		MaxHeaderBytes: maxRequestBytes,
 	}
 
 	// enable a graceful shutdown
@@ -171,7 +181,7 @@ func (web WebAPI) achievementGet(w http.ResponseWriter, r *http.Request) {
 
 func (web WebAPI) achievementPost(w http.ResponseWriter, r *http.Request) {
 	var request AchievementRequest
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxRequestBytes)).Decode(&request); err != nil {
 		writeJSON(w, http.StatusBadRequest, ErrorResponse{
 			Error:   err.Error(),
 			Message: "invalid request body",
@@ -183,6 +193,15 @@ func (web WebAPI) achievementPost(w http.ResponseWriter, r *http.Request) {
 }
 
 func (web WebAPI) generateAndReturnAchievement(w http.ResponseWriter, r *http.Request, request AchievementRequest) {
+	if utf8.RuneCountInString(request.Title) > maxTextLength || utf8.RuneCountInString(request.Text) > maxTextLength {
+		message := fmt.Sprintf("title and text must be at most %d characters", maxTextLength)
+		writeJSON(w, http.StatusBadRequest, ErrorResponse{
+			Error:   message,
+			Message: message,
+		})
+		return
+	}
+
 	timeStart := time.Now()
 	achievement, err := web.Generator.Generate(request.Background, request.Title, request.Text)
 	if err != nil {
