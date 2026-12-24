@@ -39,7 +39,7 @@ We also support the legacy api of https://github.com/menzerath/minecraft-achieve
 ```
 
 ### Icons
-Available icons are listed in [this](assets/backgrounds) directory.  
+Available icons are listed in [this](assets/icons) directory.  
 Use their filename without the `.png` extension as the `background` parameter.
 
 ### Download

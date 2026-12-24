@@ -3,10 +3,15 @@ package assets
 
 import "embed"
 
-// Backgrounds contains all background images used for the achievements.
+// Background is the empty achievement box shared by all achievements.
 //
-//go:embed backgrounds/*.png
-var Backgrounds embed.FS
+//go:embed background.png
+var Background []byte
+
+// Icons contains the icons which are placed on the background.
+//
+//go:embed icons/*.png
+var Icons embed.FS
 
 // FontFile contains the font used for the achievement title and description.
 //
