@@ -3,10 +3,9 @@ package web
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-	middleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 )
@@ -29,12 +28,16 @@ var (
 // prometheusMiddleware records per-route HTTP request counts and durations.
 func prometheusMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+		ww := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		start := time.Now()
 		next.ServeHTTP(ww, r)
 		duration := time.Since(start)
 
-		routePattern := chi.RouteContext(r.Context()).RoutePattern()
+		// the router sets r.Pattern to e.g. "GET /a.php", or leaves it empty if nothing matched
+		_, routePattern, _ := strings.Cut(r.Pattern, " ")
+		if routePattern == "/" {
+			routePattern = "/*" // keeps the label that existing dashboards know
+		}
 		// the method is client input, so unknown ones share one label to keep the number of series bounded
 		method := r.Method
 		switch method {
@@ -43,7 +46,7 @@ func prometheusMiddleware(next http.Handler) http.Handler {
 		default:
 			method = "other"
 		}
-		httpRequestsTotal.WithLabelValues(method, routePattern, fmt.Sprintf("%d", ww.Status())).Inc()
+		httpRequestsTotal.WithLabelValues(method, routePattern, fmt.Sprintf("%d", ww.status)).Inc()
 		httpRequestDuration.WithLabelValues(method, routePattern).Observe(duration.Seconds())
 	})
 }

@@ -4,20 +4,29 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-
-	middleware "github.com/go-chi/chi/v5/middleware"
 )
+
+// statusRecorder remembers the status code of a response.
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (s *statusRecorder) WriteHeader(status int) {
+	s.status = status
+	s.ResponseWriter.WriteHeader(status)
+}
 
 // slogLoggingMiddleware logs each completed HTTP request using slog.
 // 5xx → Error, 4xx → Warn, everything else → Debug.
 func slogLoggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+		ww := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		start := time.Now()
 		next.ServeHTTP(ww, r)
 		duration := time.Since(start)
 
-		status := ww.Status()
+		status := ww.status
 		level := slog.LevelDebug
 		if status >= 500 {
 			level = slog.LevelError

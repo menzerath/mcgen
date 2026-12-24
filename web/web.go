@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"os"
 	"os/signal"
 	"strings"
@@ -16,7 +15,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/menzerath/mcgen/assets"
 	"github.com/menzerath/mcgen/generator"
 	"github.com/menzerath/mcgen/metrics"
@@ -42,21 +40,13 @@ func New(generator *generator.Generator) WebAPI {
 
 // StartWebAPI starts the WebAPI, registers all routes and blocks until the server is shut down.
 func (web WebAPI) StartWebAPI() {
-	r := chi.NewRouter()
-	r.Use(func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Server", "mcgen")
-			next.ServeHTTP(w, r)
-		})
-	})
-	r.Use(prometheusMiddleware)
-	r.Use(slogLoggingMiddleware)
+	mux := http.NewServeMux()
 
 	// register API routes
-	r.Get("/a.php", web.legacyAPIQuery)
-	r.Get("/a/{background}/{title}/{text}", web.legacyAPIPath)
-	r.Get("/api/v1/achievement", web.achievementGet)
-	r.Post("/api/v1/achievement", web.achievementPost)
+	mux.HandleFunc("GET /a.php", web.legacyAPIQuery)
+	mux.HandleFunc("GET /a/{background}/{title}/{text}", web.legacyAPIPath)
+	mux.HandleFunc("GET /api/v1/achievement", web.achievementGet)
+	mux.HandleFunc("POST /api/v1/achievement", web.achievementPost)
 
 	// serve embedded static files for requests that don't match any API route
 	subFS, err := fs.Sub(static, "static")
@@ -67,7 +57,8 @@ func (web WebAPI) StartWebAPI() {
 	fileServer := http.FileServer(http.FS(subFS))
 
 	// serve static files; fall back to a custom 404 for anything else
-	r.Handle("/*", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	// GET only, so that a wrong method on an API route still gets a 405
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		path := strings.TrimPrefix(r.URL.Path, "/")
 		if path == "" {
 			path = "."
@@ -77,7 +68,7 @@ func (web WebAPI) StartWebAPI() {
 			return
 		}
 		http.Error(w, `Whatever you are looking for, it's not here ¯\_(ツ)_/¯`, http.StatusNotFound)
-	}))
+	})
 
 	// determine the port to listen on
 	port := os.Getenv("PORT")
@@ -87,7 +78,7 @@ func (web WebAPI) StartWebAPI() {
 
 	srv := &http.Server{
 		Addr:    fmt.Sprintf(":%s", port),
-		Handler: r,
+		Handler: serverHeader(prometheusMiddleware(slogLoggingMiddleware(mux))),
 
 		// also limits the URL, which the legacy routes carry the text in
 		MaxHeaderBytes: maxRequestBytes,
@@ -126,6 +117,14 @@ func (web WebAPI) StartWebAPI() {
 	slog.Warn("web api stopped")
 }
 
+// serverHeader sets the Server header on every response.
+func serverHeader(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Server", "mcgen")
+		next.ServeHTTP(w, r)
+	})
+}
+
 // writeJSON writes v as JSON with the given HTTP status code.
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -153,30 +152,12 @@ func (web WebAPI) legacyAPIQuery(w http.ResponseWriter, r *http.Request) {
 
 func (web WebAPI) legacyAPIPath(w http.ResponseWriter, r *http.Request) {
 	// map the legacy icon ID to the new background name
-	background, _ := assets.LegacyIconMappings[chi.URLParam(r, "background")]
-
-	// decode the title and text
-	title, err := url.QueryUnescape(chi.URLParam(r, "title"))
-	if err != nil {
-		writeJSON(w, http.StatusBadRequest, ErrorResponse{
-			Error:   err.Error(),
-			Message: "invalid title",
-		})
-		return
-	}
-	text, err := url.QueryUnescape(chi.URLParam(r, "text"))
-	if err != nil {
-		writeJSON(w, http.StatusBadRequest, ErrorResponse{
-			Error:   err.Error(),
-			Message: "invalid text",
-		})
-		return
-	}
+	background, _ := assets.LegacyIconMappings[r.PathValue("background")]
 
 	web.generateAndReturnAchievement(w, r, AchievementRequest{
 		Background: background,
-		Title:      title,
-		Text:       text,
+		Title:      r.PathValue("title"),
+		Text:       r.PathValue("text"),
 		Output:     AchievementOutputTypeDefault,
 	})
 }
