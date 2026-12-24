@@ -35,7 +35,15 @@ func prometheusMiddleware(next http.Handler) http.Handler {
 		duration := time.Since(start)
 
 		routePattern := chi.RouteContext(r.Context()).RoutePattern()
-		httpRequestsTotal.WithLabelValues(r.Method, routePattern, fmt.Sprintf("%d", ww.Status())).Inc()
-		httpRequestDuration.WithLabelValues(r.Method, routePattern).Observe(duration.Seconds())
+		// the method is client input, so unknown ones share one label to keep the number of series bounded
+		method := r.Method
+		switch method {
+		case http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut, http.MethodPatch,
+			http.MethodDelete, http.MethodConnect, http.MethodOptions, http.MethodTrace:
+		default:
+			method = "other"
+		}
+		httpRequestsTotal.WithLabelValues(method, routePattern, fmt.Sprintf("%d", ww.Status())).Inc()
+		httpRequestDuration.WithLabelValues(method, routePattern).Observe(duration.Seconds())
 	})
 }
