@@ -50,7 +50,15 @@ func (web WebAPI) StartWebAPI() {
 	mux.HandleFunc("POST /api/v1/achievement", web.achievementPost)
 
 	// register the icon list used by the UI
-	mux.HandleFunc("GET /api/v1/icons", web.iconList)
+	icons, err := web.icons()
+	if err != nil {
+		slog.Error("building icon list", "error", err)
+		os.Exit(1)
+	}
+	mux.HandleFunc("GET /api/v1/icons", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		writeJSON(w, http.StatusOK, icons)
+	})
 
 	// serve embedded static files for requests that don't match any API route
 	subFS, err := fs.Sub(static, "static")
@@ -129,24 +137,17 @@ func serverHeader(next http.Handler) http.Handler {
 	})
 }
 
-// iconList returns all icons including their images, so the UI needs only one request for them.
-func (web WebAPI) iconList(w http.ResponseWriter, _ *http.Request) {
+// icons returns all icons including their images, so the UI needs only one request for them.
+func (web WebAPI) icons() ([]Icon, error) {
 	var icons []Icon
 	for _, name := range web.Generator.IconNames() {
 		content, err := assets.Icons.ReadFile("icons/" + name + ".png")
 		if err != nil {
-			slog.Error("reading icon", "name", name, "error", err)
-			writeJSON(w, http.StatusInternalServerError, ErrorResponse{
-				Error:   err.Error(),
-				Message: "could not list icons",
-			})
-			return
+			return nil, fmt.Errorf("reading icon %s: %w", name, err)
 		}
 		icons = append(icons, Icon{Name: name, Image: "data:image/png;base64," + base64.StdEncoding.EncodeToString(content)})
 	}
-
-	w.Header().Set("Cache-Control", "public, max-age=86400")
-	writeJSON(w, http.StatusOK, icons)
+	return icons, nil
 }
 
 // writeJSON writes v as JSON with the given HTTP status code.
@@ -248,17 +249,9 @@ func (web WebAPI) generateAndReturnAchievement(w http.ResponseWriter, request Ac
 	// the same request always draws the same picture, so let browsers and proxies keep it for a day
 	w.Header().Set("Cache-Control", "public, max-age=86400")
 
-	// return image as download
 	if request.Output == AchievementOutputTypeDownload {
-		w.Header().Set("Content-Description", "File Transfer")
-		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Content-Disposition", "attachment; filename=achievement.png")
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write(achievement)
-		return
 	}
-
-	// return image in response
 	w.Header().Set("Content-Type", "image/png")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(achievement)
