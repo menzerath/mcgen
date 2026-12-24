@@ -25,7 +25,7 @@ type ErrorResponse struct {
 type AchievementOutputType string
 
 // AchievementOutputType constants.
-var (
+const (
 	AchievementOutputTypeDefault  AchievementOutputType = ""
 	AchievementOutputTypeDownload AchievementOutputType = "download"
 )

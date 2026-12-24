@@ -166,7 +166,7 @@ func (web WebAPI) legacyAPIQuery(w http.ResponseWriter, r *http.Request) {
 		output = AchievementOutputTypeDownload
 	}
 
-	web.generateAndReturnAchievement(w, r, AchievementRequest{
+	web.generateAndReturnAchievement(w, AchievementRequest{
 		Background: background,
 		Title:      r.URL.Query().Get("h"),
 		Text:       r.URL.Query().Get("t"),
@@ -178,7 +178,7 @@ func (web WebAPI) legacyAPIPath(w http.ResponseWriter, r *http.Request) {
 	// map the legacy icon ID to the new background name
 	background, _ := assets.LegacyIconMappings[r.PathValue("background")]
 
-	web.generateAndReturnAchievement(w, r, AchievementRequest{
+	web.generateAndReturnAchievement(w, AchievementRequest{
 		Background: background,
 		Title:      r.PathValue("title"),
 		Text:       r.PathValue("text"),
@@ -187,7 +187,7 @@ func (web WebAPI) legacyAPIPath(w http.ResponseWriter, r *http.Request) {
 }
 
 func (web WebAPI) achievementGet(w http.ResponseWriter, r *http.Request) {
-	web.generateAndReturnAchievement(w, r, AchievementRequest{
+	web.generateAndReturnAchievement(w, AchievementRequest{
 		Background: r.URL.Query().Get("background"),
 		Title:      r.URL.Query().Get("title"),
 		Text:       r.URL.Query().Get("text"),
@@ -205,10 +205,10 @@ func (web WebAPI) achievementPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	web.generateAndReturnAchievement(w, r, request)
+	web.generateAndReturnAchievement(w, request)
 }
 
-func (web WebAPI) generateAndReturnAchievement(w http.ResponseWriter, r *http.Request, request AchievementRequest) {
+func (web WebAPI) generateAndReturnAchievement(w http.ResponseWriter, request AchievementRequest) {
 	if utf8.RuneCountInString(request.Title) > maxTextLength || utf8.RuneCountInString(request.Text) > maxTextLength {
 		message := fmt.Sprintf("title and text must be at most %d characters", maxTextLength)
 		writeJSON(w, http.StatusBadRequest, ErrorResponse{
