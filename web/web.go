@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"strings"
@@ -45,7 +46,7 @@ func (web WebAPI) StartWebAPI() {
 
 	// register API routes
 	mux.HandleFunc("GET /a.php", web.legacyAPIQuery)
-	mux.HandleFunc("GET /a/{background}/{title}/{text}", web.legacyAPIPath)
+	web.registerLegacyPathRoutes(mux)
 	mux.HandleFunc("GET /api/v1/achievement", web.achievementGet)
 	mux.HandleFunc("POST /api/v1/achievement", web.achievementPost)
 
@@ -175,14 +176,26 @@ func (web WebAPI) legacyAPIQuery(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// registerLegacyPathRoutes accepts the legacy URL with and without a trailing slash, ignoring anything after it.
+func (web WebAPI) registerLegacyPathRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /a/{background}/{title}/{text}", web.legacyAPIPath)
+	mux.HandleFunc("GET /a/{background}/{title}/{text}/{rest...}", web.legacyAPIPath)
+}
+
 func (web WebAPI) legacyAPIPath(w http.ResponseWriter, r *http.Request) {
 	// map the legacy icon ID to the new background name
 	background, _ := assets.LegacyIconMappings[r.PathValue("background")]
 
+	// legacy URLs use "+" for spaces, which PathValue keeps, so decode the raw segments ourselves
+	// EscapedPath is always validly escaped, so decoding cannot fail
+	segments := strings.Split(r.URL.EscapedPath(), "/") // "", "a", background, title, text, ...
+	title, _ := url.QueryUnescape(segments[3])
+	text, _ := url.QueryUnescape(segments[4])
+
 	web.generateAndReturnAchievement(w, AchievementRequest{
 		Background: background,
-		Title:      r.PathValue("title"),
-		Text:       r.PathValue("text"),
+		Title:      title,
+		Text:       text,
 		Output:     AchievementOutputTypeDefault,
 	})
 }
